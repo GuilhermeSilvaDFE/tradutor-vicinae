@@ -1,4 +1,4 @@
-import { Action, ActionPanel, List } from "@vicinae/api";
+import { Action, ActionPanel, Color, List } from "@vicinae/api";
 import { useEffect, useState } from "react";
 
 const languages = [
@@ -66,15 +66,22 @@ export default function TranslateCommand() {
   }, [text, source, target]);
 
   const input = text.trim();
-  const result = !input
-    ? "Escreva ou cole um texto na busca. O resultado vai aparecer aqui."
-    : status === "loading"
-      ? "Traduzindo…"
-      : translated;
   const preview = input.length > 54 ? `${input.slice(0, 51)}…` : input;
+  const quotedInput = input.split("\n").map((line) => `> ${line || " "}`).join("\n");
+  const badge = status === "loading"
+    ? { text: "Traduzindo", color: Color.Blue }
+    : status === "error"
+      ? { text: "Falha", color: Color.Red }
+      : translated
+        ? { text: "Pronto", color: Color.Green }
+        : { text: "Aguardando texto", color: Color.SecondaryText };
   const resultMarkdown = input
-    ? `# ${status === "loading" ? "Traduzindo" : status === "error" ? "Tradução indisponível" : "Tradução"}\n\n${status === "loading" ? "Aguarde enquanto o resultado é preparado." : translated}\n\n---\n\n**Texto original**\n\n> ${input.replaceAll("\n", "\n> ")}`
-    : `# Tradução\n\n${result}`;
+    ? status === "loading"
+      ? `# Preparando tradução\n\nO resultado aparecerá aqui em instantes.\n\n---\n\n**Texto enviado**\n\n${quotedInput}`
+      : status === "error"
+        ? `# Tradução não disponível\n\n${translated}\n\n---\n\n**Texto enviado**\n\n${quotedInput}`
+        : `# Tradução\n\n**${targetName}**\n\n${translated}\n\n---\n\n**Texto original**\n\n${quotedInput}`
+    : "# Sua tradução\n\nDigite ou cole o texto na busca. O resultado aparece aqui, ao lado.";
 
   return (
     <List
@@ -100,7 +107,8 @@ export default function TranslateCommand() {
     >
       <List.Item
         title={`${sourceName} → ${targetName}`}
-        subtitle={preview || "Digite acima para começar"}
+        subtitle={preview || "Escreva na busca para começar"}
+        accessories={[{ tag: { value: badge.text, color: badge.color } }]}
         detail={
           <List.Item.Detail
             markdown={resultMarkdown}
@@ -108,17 +116,32 @@ export default function TranslateCommand() {
               <List.Item.Detail.Metadata>
                 <List.Item.Detail.Metadata.Label title="De" text={sourceName} />
                 <List.Item.Detail.Metadata.Label title="Para" text={targetName} />
+                {input && <List.Item.Detail.Metadata.Label title="Caracteres" text={String(input.length)} />}
               </List.Item.Detail.Metadata>
             }
           />
         }
         actions={
           <ActionPanel>
-            <Action.CopyToClipboard
-              title="Copiar tradução"
-              content={translated}
-              shortcut={{ modifiers: ["ctrl"], key: "c" }}
-            />
+            {translated && status === "idle" && (
+              <Action.CopyToClipboard
+                title="Copiar tradução"
+                content={translated}
+                shortcut={{ modifiers: ["ctrl"], key: "c" }}
+              />
+            )}
+            {input && (
+              <Action.CopyToClipboard title="Copiar texto original" content={input} />
+            )}
+            {source !== "autodetect" && (
+              <Action
+                title="Inverter idiomas"
+                onAction={() => {
+                  setSource(target);
+                  setTarget(source);
+                }}
+              />
+            )}
           </ActionPanel>
         }
       />
