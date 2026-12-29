@@ -65,15 +65,21 @@ export default function TranslateCommand() {
     };
   }, [text, source, target]);
 
-  const detail = !text.trim()
-    ? "Digite ou cole um texto na busca para ver a tradução aqui."
+  const input = text.trim();
+  const result = !input
+    ? "Escreva ou cole um texto na busca. O resultado vai aparecer aqui."
     : status === "loading"
       ? "Traduzindo…"
       : translated;
+  const preview = input.length > 54 ? `${input.slice(0, 51)}…` : input;
+  const resultMarkdown = input
+    ? `# ${status === "loading" ? "Traduzindo" : status === "error" ? "Tradução indisponível" : "Tradução"}\n\n${status === "loading" ? "Aguarde enquanto o resultado é preparado." : translated}\n\n---\n\n**Texto original**\n\n> ${input.replaceAll("\n", "\n> ")}`
+    : `# Tradução\n\n${result}`;
 
   return (
     <List
       isShowingDetail
+      isLoading={status === "loading"}
       searchText={text}
       onSearchTextChange={setText}
       searchBarPlaceholder="Digite o texto para traduzir…"
@@ -93,10 +99,17 @@ export default function TranslateCommand() {
       }
     >
       <List.Item
-        title={status === "loading" ? "Traduzindo…" : status === "error" ? "Erro na tradução" : "Tradução"}
+        title={`${sourceName} → ${targetName}`}
+        subtitle={preview || "Digite acima para começar"}
         detail={
           <List.Item.Detail
-            markdown={`## ${sourceName} → ${targetName}\n\n${detail || "A tradução aparecerá aqui."}`}
+            markdown={resultMarkdown}
+            metadata={
+              <List.Item.Detail.Metadata>
+                <List.Item.Detail.Metadata.Label title="De" text={sourceName} />
+                <List.Item.Detail.Metadata.Label title="Para" text={targetName} />
+              </List.Item.Detail.Metadata>
+            }
           />
         }
         actions={
